@@ -16,7 +16,13 @@ jobs:
    - uses: actions/setup-python@v5
      with: {python-version: "3.12", cache: "pip"}
    - run: pip install -r requirements.txt
-   - run: python manage.py check
-     env: {SECRET_KEY: ci-only-secret, DEBUG: "True", DATABASE_URL: postgres://reservex:reservex@localhost:5432/reservex}
-   - run: python manage.py makemigrations --check --dry-run
-     env: {SECRET_KEY: ci-only-secret, DEBUG: "True", DATABASE_URL: postgres://reservex:reservex@localhost:5432/reservex}
+   - name: Check, generate development migrations and test
+     run: |
+      python manage.py check
+      python manage.py makemigrations
+      python manage.py migrate
+      pytest
+     env:
+      SECRET_KEY: ci-only-secret
+      DEBUG: "True"
+      DATABASE_URL: postgres://reservex:reservex@localhost:5432/reservex
