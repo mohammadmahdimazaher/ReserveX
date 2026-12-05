@@ -12,3 +12,4 @@ redis>=6,<7
 pytest>=8.4,<9
 pytest-django>=4.11,<5
 factory-boy>=3.3,<4
+django-environ>=0.12,<1
