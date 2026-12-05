@@ -1,4 +1,4 @@
-from datetime import time, timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.core.exceptions import ValidationError
@@ -11,6 +11,11 @@ from apps.scheduling.models import WorkingHours
 from .services import create_booking
 
 
+def future_noon():
+    day = timezone.localdate() + timedelta(days=2)
+    return timezone.make_aware(datetime.combine(day, time(12, 0)))
+
+
 @pytest.mark.django_db
 def test_booking_calculates_end_time_and_prevents_overlapping_slot():
     User = get_user_model()
@@ -19,11 +24,10 @@ def test_booking_calculates_end_time_and_prevents_overlapping_slot():
     business = Business.objects.create(name="Studio", slug="studio", owner=owner)
     Membership.objects.create(business=business, user=owner, role=Membership.Role.OWNER)
     service = Service.objects.create(business=business, name="Consultation", duration_minutes=45)
-    start = timezone.now() + timedelta(days=2)
-    local_start = timezone.localtime(start)
+    start = future_noon()
     WorkingHours.objects.create(
-        business=business, weekday=local_start.weekday(),
-        opens_at=time(0, 0), closes_at=time(23, 59),
+        business=business, weekday=timezone.localtime(start).weekday(),
+        opens_at=time(9, 0), closes_at=time(17, 0),
     )
 
     booking = create_booking(customer=customer, business=business, service=service, starts_at=start)
@@ -39,10 +43,9 @@ def test_booking_rejects_time_outside_working_hours():
     customer = User.objects.create_user(email="hours-customer@example.com", username="hours-customer", password="safe-password")
     business = Business.objects.create(name="Hours Studio", slug="hours-studio", owner=owner)
     service = Service.objects.create(business=business, name="Consultation", duration_minutes=45)
-    start = timezone.now() + timedelta(days=2)
-    local_start = timezone.localtime(start)
+    start = future_noon()
     WorkingHours.objects.create(
-        business=business, weekday=local_start.weekday(),
+        business=business, weekday=timezone.localtime(start).weekday(),
         opens_at=time(9, 0), closes_at=time(10, 0),
     )
     with pytest.raises(ValidationError):
