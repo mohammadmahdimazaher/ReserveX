@@ -1,9 +1,32 @@
-from rest_framework import viewsets,permissions
-from .models import Service,StaffMember
-from .serializers import ServiceSerializer,StaffSerializer
-class ScopedMixin:
- def get_queryset(self): return super().get_queryset().filter(business__memberships__user=self.request.user).distinct()
-class ServiceViewSet(ScopedMixin,viewsets.ModelViewSet):
- queryset=Service.objects.all(); serializer_class=ServiceSerializer; permission_classes=[permissions.IsAuthenticated]
-class StaffViewSet(ScopedMixin,viewsets.ModelViewSet):
- queryset=StaffMember.objects.all(); serializer_class=StaffSerializer; permission_classes=[permissions.IsAuthenticated]
+from django.db.models import Q
+from rest_framework import permissions, viewsets
+
+from apps.businesses.models import Business
+from .models import Service, StaffMember
+from .serializers import ServiceSerializer, StaffSerializer
+
+
+class PublicCatalogMixin:
+    permission_classes = [permissions.IsAuthenticatedOrReadOnly]
+
+    def get_queryset(self):
+        queryset = super().get_queryset().filter(
+            business__status=Business.Status.ACTIVE,
+            active=True,
+        )
+        if self.request.user.is_authenticated:
+            queryset = super().get_queryset().filter(
+                Q(business__status=Business.Status.ACTIVE) |
+                Q(business__memberships__user=self.request.user)
+            )
+        return queryset.distinct()
+
+
+class ServiceViewSet(PublicCatalogMixin, viewsets.ModelViewSet):
+    queryset = Service.objects.all()
+    serializer_class = ServiceSerializer
+
+
+class StaffViewSet(PublicCatalogMixin, viewsets.ModelViewSet):
+    queryset = StaffMember.objects.all()
+    serializer_class = StaffSerializer
