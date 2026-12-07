@@ -66,7 +66,8 @@ export default function BusinessPage(){
     load();return()=>controller.abort();
   },[params.slug]);
 
-  const selectedDuration=services.find(service=>String(service.id)===selectedService)?.duration_minutes||30;\n  const slots=useMemo(()=>makeSlots(hours,date,selectedStaff,selectedDuration),[hours,date,selectedStaff,selectedDuration]);
+  const selectedDuration=services.find(service=>String(service.id)===selectedService)?.duration_minutes||30;
+  const slots=useMemo(()=>makeSlots(hours,date,selectedStaff,selectedDuration),[hours,date,selectedStaff,selectedDuration]);
   async function book(){
     setError('');setSuccess('');
     const token=localStorage.getItem('reservex_access');
