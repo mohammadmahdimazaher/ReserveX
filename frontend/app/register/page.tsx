@@ -20,7 +20,7 @@ export default function RegisterPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const messages = Object.entries(data).flatMap(([key, value]) => Array.isArray(value) ? value.map(String) : [String(value)]);
+        const messages = Object.entries(data).flatMap(([key, value]) => Array.isArray(value) ? value.map(String) : [typeof value === 'string' ? value : JSON.stringify(value)]);
         throw new Error(messages.join(' • ') || 'ثبت‌نام انجام نشد. اطلاعات را بررسی کن.');
       }
       window.location.href = `/login?registered=1&email=${encodeURIComponent(form.email)}`;
