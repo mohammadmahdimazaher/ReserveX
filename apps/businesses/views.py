@@ -1,5 +1,7 @@
 from django.db.models import Q
 from rest_framework import permissions, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from .models import Business
 from .serializers import BusinessSerializer
@@ -13,6 +15,11 @@ class BusinessViewSet(viewsets.ModelViewSet):
         if self.action in ("list", "retrieve"):
             return [permissions.AllowAny()]
         return [permissions.IsAuthenticated()]
+
+    @action(detail=False, methods=['get'], url_path='mine')
+    def mine(self, request):
+        businesses = Business.objects.filter(memberships__user=request.user).distinct()
+        return Response(self.get_serializer(businesses, many=True).data)
 
     def get_queryset(self):
         if self.action in ("list", "retrieve"):
