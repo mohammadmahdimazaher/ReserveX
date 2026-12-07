@@ -21,7 +21,8 @@ export default function LoginPage() {
       if (!response.ok) throw new Error('ایمیل یا رمز عبور صحیح نیست.');
       localStorage.setItem('reservex_access', data.access);
       localStorage.setItem('reservex_refresh', data.refresh);
-      const next = new URLSearchParams(window.location.search).get('next');\n      window.location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+      const next = new URLSearchParams(window.location.search).get('next');
+      window.location.href = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
     } catch (reason) { setError(reason instanceof Error ? reason.message : 'ارتباط با سرور برقرار نشد.'); }
     finally { setBusy(false); }
   }
