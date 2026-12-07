@@ -1,0 +1,21 @@
+'use client';
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+type Booking={id:number;business:number;business_name:string;service:number;service_name:string;staff_name?:string|null;starts_at:string;ends_at:string;status:string;customer_note:string};
+const API=(process.env.NEXT_PUBLIC_API_URL||'http://127.0.0.1:8000/api/v1').replace(/\/$/,'');
+const statusLabels:Record<string,string>={pending:'در انتظار تأیید',confirmed:'تأیید شده',cancelled:'لغو شده',completed:'انجام شده',no_show:'عدم مراجعه'};
+export default function DashboardPage(){
+ const [items,setItems]=useState<Booking[]>([]);const [loading,setLoading]=useState(true);const [error,setError]=useState('');const [busy,setBusy]=useState<number|null>(null);
+ useEffect(()=>{const token=localStorage.getItem('reservex_access');if(!token){window.location.href='/login';return;}
+ fetch(`${API}/bookings/`,{headers:{Accept:'application/json',Authorization:`Bearer ${token}`}})
+ .then(async response=>{if(response.status===401){localStorage.removeItem('reservex_access');localStorage.removeItem('reservex_refresh');window.location.href='/login';throw new Error('نشست شما منقضی شده است.');}if(!response.ok)throw new Error('دریافت رزروها ممکن نشد.');return response.json();})
+ .then(data=>setItems(Array.isArray(data)?data:data.results||[])).catch(reason=>setError(reason instanceof Error?reason.message:'خطای ارتباط با سرور')).finally(()=>setLoading(false));
+ },[]);
+ async function cancel(id:number){const token=localStorage.getItem('reservex_access');if(!token)return;setBusy(id);setError('');try{const response=await fetch(`${API}/bookings/${id}/cancel/`,{method:'POST',headers:{Authorization:`Bearer ${token}`,Accept:'application/json'}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||'لغو رزرو انجام نشد.');setItems(old=>old.map(item=>item.id===id?{...item,...data}:item));}catch(e){setError(e instanceof Error?e.message:'لغو رزرو انجام نشد.');}finally{setBusy(null);}}
+ function logout(){localStorage.removeItem('reservex_access');localStorage.removeItem('reservex_refresh');window.location.href='/';}
+ return <main className="dashboard-page"><header className="detail-header"><Link href="/" className="brand"><span className="brand-symbol">R<span>.</span></span><span>Reserve<span className="brand-x">X</span></span></Link><div><Link href="/">صفحه اصلی</Link><button onClick={logout}>خروج از حساب</button></div></header>
+ <section className="dashboard-intro"><span className="eyebrow">فضای شخصی تو</span><h1>رزروهای من<span>.</span></h1><p>همه قرارها و زمان‌های رزروشده‌ات رو یک‌جا ببین و مدیریت کن.</p><Link className="button button-dark" href="/">رزرو جدید <span>↗</span></Link></section>
+ <section className="dashboard-content"><div className="dashboard-heading"><h2>تاریخچه رزروها</h2><span>{items.length.toLocaleString('fa-IR')} رزرو</span></div>
+ {loading?<div className="notice-state"><span className="loader"/>در حال دریافت رزروها...</div>:error?<div className="notice-state error-state">{error}</div>:items.length===0?<div className="empty-state"><span>◷</span><h3>هنوز رزروی نداری</h3><p>مجموعه موردنظرت رو پیدا کن و اولین زمانت رو رزرو کن.</p><Link className="button button-dark" href="/">کشف مجموعه‌ها</Link></div>:<div className="booking-list">{items.map(item=><article className="booking-row" key={item.id}><div className="booking-date"><b>{new Date(item.starts_at).toLocaleDateString('fa-IR',{day:'2-digit'})}</b><span>{new Date(item.starts_at).toLocaleDateString('fa-IR',{month:'long'})}</span></div><div className="booking-main"><h3>{item.business_name}</h3><p>{item.service_name}{item.staff_name?' · '+item.staff_name:''}</p><small>{new Date(item.starts_at).toLocaleDateString('fa-IR',{weekday:'long',year:'numeric',month:'long',day:'numeric'})}، ساعت {new Date(item.starts_at).toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit'})}</small></div><div className="booking-actions"><span className={`status-pill status-${item.status}`}>{statusLabels[item.status]||item.status}</span>{['pending','confirmed'].includes(item.status)&&<button disabled={busy===item.id} onClick={()=>cancel(item.id)}>{busy===item.id?'در حال لغو...':'لغو رزرو'}</button>}</div></article>)}</div>}
+ </section><footer className="auth-footer">© ReserveX · رزرو آسان، تجربه بهتر</footer></main>;
+}
