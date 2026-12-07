@@ -11,10 +11,10 @@ type Hours = { id:number; business:number; staff:number|null; weekday:number; op
 const API=(process.env.NEXT_PUBLIC_API_URL||'http://127.0.0.1:8000/api/v1').replace(/\/$/,'');
 const weekdays=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
 
-function makeSlots(hours:Hours[], date:string) {
+function makeSlots(hours:Hours[], date:string, staffId:string) {
   if(!date) return [];
   const day=new Date(`${date}T12:00:00`).getDay();
-  const dayHours=hours.filter(h=>h.weekday===(day===0?6:day-1)&&!h.is_closed&&h.staff===null);
+  const weekday=day===0?6:day-1;\n  const specific=staffId?hours.filter(h=>h.weekday===weekday&&h.staff===Number(staffId)&&!h.is_closed):[];\n  const dayHours=specific.length?specific:hours.filter(h=>h.weekday===weekday&&!h.is_closed&&h.staff===null);
   const slots:string[]=[];
   dayHours.forEach(window=>{
     const [oh,om]=window.opens_at.split(':').map(Number);
@@ -64,7 +64,7 @@ export default function BusinessPage(){
     load();return()=>controller.abort();
   },[params.slug]);
 
-  const slots=useMemo(()=>makeSlots(hours,date),[hours,date]);
+  const slots=useMemo(()=>makeSlots(hours,date,selectedStaff),[hours,date,selectedStaff]);
   async function book(){
     setError('');setSuccess('');
     const token=localStorage.getItem('reservex_access');
